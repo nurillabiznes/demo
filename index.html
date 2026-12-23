@@ -1,0 +1,160 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Cargo</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff;--card:#f0f4fa;--text:#000;--mute:#5b6678;--blue:#0a52d6}
+[data-theme=dark]{--bg:#000;--card:#0f1726;--text:#fff;--mute:#93a0b8;--blue:#3d7dff;color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--text);font:16px 'Golos Text',sans-serif;padding:12px 16px calc(24px + env(safe-area-inset-bottom))}
+button,input,select,textarea,.btn{font:inherit;color:inherit;border:0;border-radius:10px;padding:12px;background:var(--card)}
+input,select,textarea{width:100%;margin-bottom:8px}
+button,.btn{cursor:pointer;text-decoration:none;display:inline-block}
+nav{display:flex;gap:8px;margin-bottom:16px}nav .sp{flex:1}
+.blue{background:var(--blue);color:#fff}.wide{width:100%;margin-bottom:12px}
+.home{display:flex;flex-direction:column;gap:14px;height:calc(100vh - 180px)}
+.home button{flex:1;border-radius:22px;font-size:32px;font-weight:800;text-align:left;padding:28px;display:flex;flex-direction:column;justify-content:flex-end}
+.home small{font-size:15px;font-weight:400;margin-top:8px}
+.firm{background:var(--text);color:var(--bg)}
+article{background:var(--card);border-radius:14px;padding:16px;margin-bottom:10px}
+.route{border-left:3px solid var(--blue);padding-left:12px;font-size:20px;font-weight:600;line-height:1.5;overflow-wrap:anywhere}
+p{margin-top:8px;overflow-wrap:anywhere}.mute{color:var(--mute);font-size:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+article button,article .btn{background:var(--bg)}article .blue{background:var(--blue)}
+summary{padding:8px 0 12px;font-weight:600}
+</style>
+</head>
+<body>
+<nav id="nav"></nav>
+<main id="app"></main>
+<script>
+const tg=window.Telegram.WebApp;tg.ready();tg.expand();
+const L=['ru','uz','en'];
+const T={
+driver:['Я водитель','Men haydovchiman','I’m a driver'],driverSub:['Найти груз','Yuk topish','Find cargo'],
+firm:['Я фирма','Men firmaman','I’m a company'],firmSub:['Разместить груз','Yuk joylash','Post cargo'],
+filter:['Фильтры','Filtrlar','Filters'],from:['Откуда','Qayerdan','From'],to:['Куда','Qayerga','To'],
+min:['Вес от, т','Vazn (dan), t','Min weight, t'],max:['Вес до, т','Vazn (gacha), t','Max weight, t'],
+any:['Любой кузов','Har qanday kuzov','Any truck type'],tent:['Тент','Tent','Tilt'],ref:['Рефрижератор','Refrijerator','Reefer'],bort:['Бортовой','Bortli','Flatbed'],cont:['Контейнеровоз','Konteyner tashuvchi','Container'],other:['Другой','Boshqa','Other'],
+company:['Название фирмы','Firma nomi','Company name'],cargo:['Что за груз','Yuk turi','Cargo'],weight:['Вес, т','Vazn, t','Weight, t'],volume:['Объём, м³','Hajm, m³','Volume, m³'],price:['Цена (пусто = договорная)','Narx (bo‘sh = kelishiladi)','Price (empty = negotiable)'],deal:['Договорная','Kelishiladi','Negotiable'],
+date:['Дата погрузки','Yuklash sanasi','Loading date'],phone:['Телефон','Telefon','Phone'],username:['Telegram username','Telegram username','Telegram username'],comment:['Комментарий','Izoh','Comment'],
+add:['Добавить груз','Yuk qo‘shish','Add cargo'],save:['Опубликовать','E’lon qilish','Publish'],more:['Подробнее','Batafsil','Details'],copyPhone:['Копировать номер','Raqamni nusxalash','Copy number'],write:['Написать','Yozish','Message'],
+edit:['Изменить','Tahrirlash','Edit'],copy:['Копия','Nusxa','Duplicate'],del:['Удалить','O‘chirish','Delete'],ask:['Удалить этот груз?','Bu yuk o‘chirilsinmi?','Delete this cargo?'],
+support:['Поддержка и жалобы','Yordam va shikoyatlar','Support and complaints'],report:['Пожаловаться','Shikoyat qilish','Report'],msg:['Опишите проблему','Muammoni yozing','Describe the problem'],send:['Отправить','Yuborish','Send'],sent:['Отправлено','Yuborildi','Sent'],
+reg:['Профиль фирмы','Firma profili','Company profile'],name:['Название фирмы','Firma nomi','Company name'],person:['Ответственное лицо','Mas’ul shaxs','Contact person'],tin:['СТИР (ИНН)','STIR','Tax ID (TIN)'],aliases:['Другие названия через запятую','Boshqa nomlar, vergul bilan','Other names, comma separated'],
+pending:['Фирма на проверке. После изменения профиля проверка проходит заново.','Firma tekshirilmoqda. Profil o‘zgarsa, qayta tekshiriladi.','Under review. Editing the profile restarts the review.'],blocked:['Фирма заблокирована. Напишите в поддержку.','Firma bloklangan. Yordamga yozing.','Company blocked. Contact support.'],
+admin:['Админ-панель','Admin panel','Admin panel'],approve:['Подтвердить','Tasdiqlash','Approve'],block:['Блокировать','Bloklash','Block'],answer:['Ответ (можно пусто)','Javob (bo‘sh bo‘lishi mumkin)','Reply (optional)'],
+empty:['Грузов пока нет','Hozircha yuk yo‘q','No cargo yet'],auth:['Откройте приложение через Telegram-бота','Ilovani Telegram bot orqali oching','Open this app from the Telegram bot'],error:['Не получилось. Проверьте поля и интернет.','Bajarilmadi. Maydonlar va internetni tekshiring.','Failed. Check the fields and your connection.'],done:['Готово','Tayyor','Done']};
+const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
+let code=tg.initDataUnsafe?.user?.language_code||navigator.language;
+let lang=store.get('lang')||(code.startsWith('uz')?'uz':code.startsWith('ru')?'ru':'en');
+const query=new URLSearchParams(location.search),first=query.get('cargo');
+let me={},adm={tickets:[],firms:[]},reportId='';
+let view='home',list=[],form={},editId=null,open=new Set(),F={from:'',to:'',min:'',max:'',truck:''},filtersOpen=false;
+const t=k=>T[k][L.indexOf(lang)];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+function theme(){const v=store.get('theme')||tg.colorScheme||'light';document.documentElement.dataset.theme=v;return v}
+tg.onEvent('themeChanged',theme);
+function toast(k){tg.isVersionAtLeast('6.2')?tg.showAlert(t(k)):alert(t(k))}
+async function api(path='',method='GET',body){
+  const r=await fetch(path[0]==='@'?'/api/'+path.slice(1):'/api/cargos'+path,{method,headers:{'x-init-data':tg.initData},body:body&&JSON.stringify(body)});
+  if(!r.ok){toast(r.status===401?'auth':'error');throw new Error(r.status)}
+  return r.json();
+}
+async function load(){[me,list]=await Promise.all([api('@me'),api()]);if(view==='admin')adm=await api('@admin');render()}
+const field=(k,v,type='text',extra='')=>`<input name="${k}" type="${type}" value="${esc(v)}" placeholder="${t(k)}" aria-label="${t(k)}" ${extra}>`;
+const trucks=(v,first)=>(first?`<option value="">${t('any')}</option>`:'')+['tent','ref','bort','cont','other'].map(k=>`<option value="${k}" ${v===k?'selected':''}>${t(k)}</option>`).join('');
+const btn=(a,label,id='',cls='')=>`<button class="${cls}" data-a="${a}" data-id="${id}">${label}</button>`;
+function card(c,owner){
+  const full=owner||open.has(c.id);
+  return `<article><div class="route">${esc(c.from)}<br>${esc(c.to)}</div>
+  <p><b>${c.price?esc(c.price)+' '+esc(c.currency):t('deal')}</b></p>
+  <p>${esc(c.weight)} t, ${t(c.truck in T?c.truck:'other')}</p>
+  <p class="mute">${esc(c.company)} ${c.verified?'✓':''} ${esc(c.date)}</p>
+  ${full?`<p>${esc(c.cargo)} ${c.volume?esc(c.volume)+' m³':''}</p><p>${esc(c.comment)}</p><p>${esc(c.phone)}</p>`:''}
+  ${owner?`<p class="mute">👁 ${c.views} &nbsp; ♥ ${c.likes}</p><div class="row">${btn('edit',t('edit'),c.id)}${btn('copy',t('copy'),c.id)}${btn('del',t('del'),c.id)}</div>`
+  :`<div class="row">${full?`<a class="btn blue" href="tel:${esc(c.phone.replace(/[^+\d]/g,''))}">📞</a>${btn('phone',t('copyPhone'),c.id)}${c.username?btn('tg',t('write'),c.id):''}`:btn('more',t('more'),c.id,'blue')}${btn('like',(c.liked?'♥ ':'♡ ')+c.likes,c.id)}${btn('report',t('report'),c.id)}</div>`}</article>`;
+}
+function results(){
+  const has=(a,b)=>a.toLowerCase().includes(b.trim().toLowerCase());
+  const r=list.filter(c=>has(c.from,F.from)&&has(c.to,F.to)&&(!F.min||+c.weight>=+F.min)&&(!F.max||+c.weight<=+F.max)&&(!F.truck||c.truck===F.truck));
+  r.sort((a,b)=>(b.id===first)-(a.id===first));
+  $('#results').innerHTML=r.map(c=>card(c)).join('')||`<p>${t('empty')}</p>`;
+}
+function firmForm(){
+  const f=me.firm||{};
+  if(f.status==='blocked')return `<p>${t('blocked')}</p>`;
+  return `${f.status==='pending'?`<p>${t('pending')}</p><br>`:''}<form id="reg">${['name','person','tin','phone'].map(k=>field(k,f[k],'text','required')).join('')}${field('username',f.username)}${field('aliases',f.aliases)}<button class="blue wide">${t('send')}</button></form>`;
+}
+function render(){
+  const dark=theme()==='dark';document.documentElement.lang=lang;
+  $('#nav').innerHTML=(view==='home'?'':btn('back','←'))+'<span class="sp"></span>'+btn('lang',lang.toUpperCase())+btn('theme',dark?'☀️':'🌙');
+  const app=$('#app');
+  if(view==='home')app.innerHTML=`<div class="home"><button class="blue" data-a="driver">${t('driver')}<small>${t('driverSub')}</small></button><button class="firm" data-a="company">${t('firm')}<small>${t('firmSub')}</small></button></div><div class="row">${btn('support',t('support'))}${me.admin?btn('admin',t('admin')):''}</div>`;
+  if(view==='driver'){
+    app.innerHTML=`<details ${filtersOpen?'open':''}><summary>${t('filter')}</summary>${field('from',F.from)}${field('to',F.to)}${field('min',F.min,'number')}${field('max',F.max,'number')}<select name="truck">${trucks(F.truck,true)}</select></details><div id="results"></div>`;
+    $('details').ontoggle=e=>filtersOpen=e.target.open;results();
+  }
+  if(view==='company')app.innerHTML=me.firm?.status!=='approved'?firmForm():btn('new',t('add'),'','blue wide')+btn('reg',t('reg'),'','wide')+(list.filter(c=>c.mine).map(c=>card(c,true)).join('')||`<p>${t('empty')}</p>`);
+  if(view==='reg')app.innerHTML=firmForm();
+  if(view==='support')app.innerHTML=`<form id="sup"><p class="mute">ID: ${me.id||''}</p><textarea name="text" rows="6" maxlength="1000" required placeholder="${t('msg')}"></textarea><button class="blue wide">${t('send')}</button></form>`;
+  if(view==='admin')app.innerHTML=adm.tickets.map(x=>`<article><p class="mute">${esc(x.from)}, ID ${x.user}</p><p><b>${esc(x.about)}</b></p><p>${esc(x.text)}</p><input id="a${x.id}" placeholder="${t('answer')}">${btn('answer',t('send'),x.id,'blue')}</article>`).join('')
+    +adm.firms.map(f=>`<article><p><b>${esc(f.names.join(', '))}</b></p><p>${esc(f.person)}, ${esc(f.phone)}</p><p>${t('tin')}: ${esc(f.tin)}</p><p class="mute">${f.status}</p><div class="row">${btn('approved',t('approve'),f.id,'blue')}${btn('blocked',t('block'),f.id)}</div></article>`).join('')
+    +list.map(c=>`<article><div class="route">${esc(c.from)}<br>${esc(c.to)}</div><p>${esc(c.company)}, ${esc(c.phone)}</p><p class="mute">${c.id}</p>${btn('del',t('del'),c.id)}</article>`).join('');
+  if(view==='form'){
+    const names=me.firm.names;
+    app.innerHTML=`<form><select name="company" aria-label="${t('company')}">${names.map(n=>`<option ${form.company===n?'selected':''}>${esc(n)}</option>`).join('')}</select>
+    ${field('from',form.from,'text','required')}${field('to',form.to,'text','required')}${field('cargo',form.cargo)}
+    ${field('weight',form.weight,'number','required min="0.1" step="any"')}${field('volume',form.volume,'number','min="0" step="any"')}
+    <select name="truck">${trucks(form.truck)}</select>${field('price',form.price,'number','min="0"')}
+    <select name="currency">${['UZS','USD'].map(x=>`<option ${form.currency===x?'selected':''}>${x}</option>`).join('')}</select>
+    ${field('date',form.date,'date')}${field('phone',form.phone,'tel','required')}${field('username',form.username)}
+    <textarea name="comment" rows="3" placeholder="${t('comment')}">${esc(form.comment)}</textarea><button class="blue wide">${t('save')}</button></form>`;
+  }
+}
+const keep=()=>{if(view==='form')form=Object.fromEntries(new FormData($('form')))};
+document.addEventListener('input',e=>{if(view==='driver'){F[e.target.name]=e.target.value;results()}});
+document.addEventListener('submit',async e=>{
+  e.preventDefault();keep();const b=e.submitter;b.disabled=true;
+  const f=e.target.getAttribute('id');
+  if(f){
+    const d=Object.fromEntries(new FormData(e.target));
+    try{await api(f==='reg'?'@firm':'@tickets','POST',f==='reg'?d:{...d,cargo:reportId});toast('sent');view=f==='reg'?'company':'home';await load()}catch{b.disabled=false}
+    return;
+  }
+  try{await api(editId?'/'+editId:'',editId?'PUT':'POST',form);view='company';await load()}catch{b.disabled=false}
+});
+document.addEventListener('click',async e=>{
+  const el=e.target.closest('[data-a]');if(!el)return;
+  const {a,id}=el.dataset,c=list.find(x=>x.id===id);
+  if(a==='lang'){keep();lang=L[(L.indexOf(lang)+1)%3];store.set('lang',lang);return render()}
+  if(a==='theme'){keep();store.set('theme',theme()==='dark'?'light':'dark');return render()}
+  if(a==='back'){view=['form','reg'].includes(view)?'company':'home';return render()}
+  if(a==='support'||a==='report'){reportId=id;view='support';return render()}
+  if(a==='reg'){view='reg';return render()}
+  if(a==='approved'||a==='blocked'){await api('@admin/firm/'+id,'POST',{status:a});return load()}
+  if(a==='answer'){await api('@admin/ticket/'+id,'POST',{answer:$('#a'+id).value});return load()}
+  if(a==='driver'||a==='company'||a==='admin'){view=a;return load()}
+  if(a==='new'){editId=null;form={company:me.firm.name,phone:me.firm.phone,username:me.firm.username};view='form';return render()}
+  if(a==='edit'||a==='copy'){editId=a==='edit'?id:null;form={...c};view='form';return render()}
+  if(a==='more'){open.add(id);Object.assign(c,await api('/'+id+'/view','POST'));return results()}
+  if(a==='like'){Object.assign(c,await api('/'+id+'/like','POST'));return results()}
+  if(a==='phone'){await navigator.clipboard.writeText(c.phone);return toast('done')}
+  if(a==='tg')return tg.openTelegramLink('https://t.me/'+c.username);
+  if(a==='del'){
+    const go=async ok=>{if(ok){await api('/'+id,'DELETE');load()}};
+    tg.isVersionAtLeast('6.2')?tg.showConfirm(t('ask'),go):go(confirm(t('ask')));
+  }
+});
+if(first){view='driver';open.add(first)}
+if(query.get('view')==='company')view='company';
+if(view==='home')render();
+load().then(async()=>{const c=list.find(x=>x.id===first);if(c){Object.assign(c,await api('/'+first+'/view','POST'));results()}});
+</script>
+</body>
+</html>
